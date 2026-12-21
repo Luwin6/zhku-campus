@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="referrer" content="no-referrer">
+<meta name="description" content="仲园漫游，非官方的仲恺农业工程学院第一人称校园探索游戏。海珠步行、白云骑行，支持离线游玩。">
+<title>仲园漫游 · 海珠与白云</title>
+<link rel="icon" href="data:,">
+<style>
+/* css */
+</style>
+</head>
+<body>
+<canvas id="scene"></canvas>
+<div id="hud" hidden>
+<button id="radar" title="校园地图 (M)"><canvas width="340" height="340" id="small"></canvas></button>
+<div id="loc"><span data-icon="sun"><b id="hour">08:10</b></span><span id="area">南区 · 学生公寓</span></div>
+<button id="quest"><div><span data-icon="stamp"></span>仲园集章册<strong id="count">0 / 6</strong></div><p id="goal"></p><small>打开地图，选择目的地</small></button>
+<div id="tools"><button class="hudbtn" id="camera" title="拍一张明信片 (P)" data-icon="camera"></button><button class="hudbtn" id="map" title="校园地图 (M)" data-icon="map"></button><button class="hudbtn" id="pause" title="暂停 (Esc)" data-icon="pause"></button></div>
+<div id="dot"></div><div id="guide" hidden><span></span><div id="diamond"></div></div><button id="hint" hidden></button>
+<div id="keys"><span><kbd>W A S D</kbd> 移动</span><span data-icon="mouse"> 环顾</span><span><kbd>B</kbd> 上一站</span><span><kbd>N</kbd> 下一站</span><span><kbd>E</kbd> 互动</span><span><kbd>M</kbd> 地图</span><span><kbd>1–4</kbd> 图书馆</span><span><kbd>V</kbd> 隐藏界面</span></div>
+<div id="note" hidden></div><div id="shoot" hidden><div id="meter"><b id="pin"></b></div><span>指针到绿区时按 E 投篮</span></div>
+<div id="touch" hidden><div id="stick"><div id="thumb"></div></div><button id="use">互动</button></div>
+</div>
+<main id="cover">
+  <header class="topline">
+    <div class="school">
+      <svg width="40" height="40" viewBox="0 0 40 40" aria-hidden="true">
+        <rect width="40" height="40" rx="12" fill="#14604f"/>
+        <path d="M20 31V18C13 18 9 14 9 9q12 0 11 9c2-8 7-9 12-9-1 6-4 10-12 10M7 20l13 6 13-6M7 26l13 6 13-6" stroke="#fff4cf" stroke-width="2" fill="none" stroke-linejoin="round"/>
+      </svg>
+      仲恺农业工程学院
+    </div>
+    <nav aria-label="游戏设置">
+      <button id="manual"><svg viewBox="0 0 24 24"><path d="M12 6Q8 3 2 5v14q6-2 10 1 4-3 10-1V5q-6-2-10 1v14"/></svg>游玩指南</button>
+      <button id="sound" title="开启音效" aria-label="开启音效"></button>
+      <button id="full" title="切换全屏" aria-label="切换全屏"><svg viewBox="0 0 24 24"><path d="M3 9V4h5M16 4h5v5m0 6v5h-5m-8 0H3v-5"/></svg></button>
+    </nav>
+  </header>
+  <div class="foyer">
+   <div class="brand"><h1>仲园漫游</h1><div class="seal">广州</div></div>
+   <div class="choose-label">选择校区</div>
+   <div class="campuses">
+    <article class="campus hz">
+      <button class="campus-scene" id="campusHZ" aria-label="进入海珠校区">
+        <img src="@@haizhu@@" alt="">
+        <span class="mode"><svg viewBox="0 0 24 24"><circle cx="14" cy="4.5" r="2"/><path d="m6 12 2-4 5-.9 2 4 4 1m-6-5-2 7 4 2 1 6m-6-9-1 4-4 4"/></svg>步行探索</span>
+        <span class="caption"><strong>海珠校区</strong><span>北区实景 · 18 处取景点 · 南北天桥</span></span>
+      </button>
+      <div class="depart">
+        <label><span>出发地点</span><select id="spot" aria-label="海珠出发地点"><option value="last" hidden>上次的位置</option><optgroup label="按视频进度选点"><option value="n0">00:00　正门</option><option value="n1">00:06　林荫校道</option><option value="n2">00:18　科技楼 · 孵化园</option><option value="n3">00:36　行政楼与铜像</option><option value="n4">00:46　师生办事大厅</option><option value="n5">00:54　图书馆</option><option value="n6">01:00　教学楼</option><option value="n7">01:05　英东楼前水池</option><option value="n8">01:10　英东楼</option><option value="n9">01:20　学生宿舍</option><option value="n10">02:00　煦苑门前</option><option value="n11">02:04　煦苑餐厅</option><option value="n12">02:18　乐干楼</option><option value="n13">02:31　艺设楼与雕塑</option><option value="n14">02:34　北区篮球场</option><option value="n15">02:39　廖何纪念馆</option><option value="n16">02:43　廖仲恺纪念碑</option><option value="n17">02:52　北门外</option></optgroup><optgroup label="校园自由漫游"><option value="lib0">图书馆 · 草坪</option><option value="lib1">图书馆 · 侧前</option><option value="lib2">图书馆 · 门廊</option><option value="lib3">图书馆 · 借阅厅</option><option value="10">北门校道</option><option value="8">艺设楼与雕塑</option><option value="1">林荫校道</option><option value="11">仲恺路天桥</option><option value="13">南区公寓</option><option value="2">行政楼前</option></optgroup></select></label>
+        <button id="begin" class="go"><span id="startText">进入海珠</span><svg viewBox="0 0 24 24"><path d="M3 12h17m-7-7 7 7-7 7"/></svg></button>
+      </div>
+    </article>
+    <article class="campus by">
+      <button class="campus-scene" id="campusBY" aria-label="进入白云校区">
+        <img src="@@baiyun@@" alt="">
+        <span class="mode"><svg viewBox="0 0 24 24"><circle cx="5" cy="16" r="4"/><circle cx="19" cy="16" r="4"/><path d="m5 16 5-8 4 8H5m5-8h6l3 8m-3-8-1-4h-3M7 6h4"/></svg>沿河骑行</span>
+        <span class="caption"><strong>白云校区</strong><span>单车与电动车 · 六座桥 · 田园小路</span></span>
+      </button>
+      <div class="depart">
+        <label><span>出发地点</span><select id="bySpot" aria-label="白云出发地点">
+          <option value="last" hidden>上次的位置</option><option value="0">主校门</option><option value="bike">主校门停车点</option><option value="1">铜像广场</option><option value="2">德新楼</option><option value="3">图书馆</option><option value="5">青葵园</option><option value="7">霍英东体育馆</option><option value="10">南运动场</option><option value="11">农场</option>
+        </select></label>
+        <button id="byBegin" class="go"><span id="byText">进入白云</span><svg viewBox="0 0 24 24"><path d="M3 12h17m-7-7 7 7-7 7"/></svg></button>
+      </div>
+    </article>
+   </div>
+   <footer><span>非官方校园模拟器</span><i></i><span>两校区分别自动存档</span><i></i><span>暂停可切换校区</span></footer>
+  </div>
+</main>
+<div id="overlay" hidden><div id="dialog" role="dialog" aria-modal="true"></div></div>
+<div id="veil" hidden>正在走进校园…</div>
+<script>
+/* bundle */
+</script>
+</body>
+</html>
