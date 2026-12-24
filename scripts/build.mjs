@@ -8,7 +8,7 @@ const read=path=>readFileSync(resolve(root,path),'utf8').replace(/\r\n?/g,'\n').
 function campus(name,entry){
   const dir='src/'+name
   const files=readdirSync(resolve(root,dir)).filter(file=>/^\d\d-[a-z]+\.js$/.test(file)).sort()
-  const source=files.map(file=>'// '+dir+'/'+file+'\n'+read(dir+'/'+file)).join('\n\n')
+  const source=read('src/flight.js')+'\n\n'+files.map(file=>'// '+dir+'/'+file+'\n'+read(dir+'/'+file)).join('\n\n')
   return 'function '+entry+'(arrival){\n'+source+'\n}\n'
 }
 const js=["'use strict'",read('src/shared.js'),campus('haizhu','startHaizhu'),campus('baiyun','startBaiyun'),read('src/home.js')].join('\n\n')

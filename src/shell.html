@@ -17,11 +17,17 @@
 <button id="radar" title="校园地图 (M)"><canvas width="340" height="340" id="small"></canvas></button>
 <div id="loc"><span data-icon="sun"><b id="hour">08:10</b></span><span id="area">南区 · 学生公寓</span></div>
 <button id="quest"><div><span data-icon="stamp"></span>仲园集章册<strong id="count">0 / 6</strong></div><p id="goal"></p><small>打开地图，选择目的地</small></button>
-<div id="tools"><button class="hudbtn" id="camera" title="拍一张明信片 (P)" data-icon="camera"></button><button class="hudbtn" id="map" title="校园地图 (M)" data-icon="map"></button><button class="hudbtn" id="pause" title="暂停 (Esc)" data-icon="pause"></button></div>
+<section id="skyInfo" aria-label="飞行状态">
+ <header>空中漫游<span id="bearingSky"></span></header>
+ <div><strong id="heightSky"></strong><button id="skyTilt" title="切换俯视 (X)">俯视</button></div>
+ <button id="touchDown" title="在脚下的空地落地 (E)">在此落地</button>
+</section>
+<div id="flightKeys">WASD 飞行　 Shift 加速　 空格 上升　 C 下降　 X 俯视　 E 落地　 R 返航　 M 取景点　 P 拍照</div>
+<div id="tools"><button class="hudbtn" id="launchSky" aria-pressed="false" title="起飞 (R)">起飞</button><button class="hudbtn" id="camera" title="拍一张明信片 (P)" data-icon="camera"></button><button class="hudbtn" id="map" title="校园地图 (M)" data-icon="map"></button><button class="hudbtn" id="pause" title="暂停 (Esc)" data-icon="pause"></button></div>
 <div id="dot"></div><div id="guide" hidden><span></span><div id="diamond"></div></div><button id="hint" hidden></button>
-<div id="keys"><span><kbd>W A S D</kbd> 移动</span><span data-icon="mouse"> 环顾</span><span><kbd>B</kbd> 上一站</span><span><kbd>N</kbd> 下一站</span><span><kbd>E</kbd> 互动</span><span><kbd>M</kbd> 地图</span><span><kbd>1–4</kbd> 图书馆</span><span><kbd>V</kbd> 隐藏界面</span></div>
+<div id="keys"><span><kbd>W A S D</kbd> 移动</span><span data-icon="mouse"> 环顾</span><span><kbd>R</kbd> 起飞</span><span><kbd>B</kbd> 上一站</span><span><kbd>N</kbd> 下一站</span><span><kbd>E</kbd> 互动</span><span><kbd>M</kbd> 地图</span><span><kbd>1–4</kbd> 图书馆</span><span><kbd>V</kbd> 隐藏界面</span></div>
 <div id="note" hidden></div><div id="shoot" hidden><div id="meter"><b id="pin"></b></div><span>指针到绿区时按 E 投篮</span></div>
-<div id="touch" hidden><div id="stick"><div id="thumb"></div></div><button id="use">互动</button></div>
+<div id="touch" hidden><div id="liftPad"><button id="riseSky">↑ 上升</button><button id="sinkSky">↓ 下降</button></div><div id="stick"><div id="thumb"></div></div><button id="use">互动</button></div>
 </div>
 <main id="cover">
   <header class="topline">
@@ -46,10 +52,10 @@
       <button class="campus-scene" id="campusHZ" aria-label="进入海珠校区">
         <img src="@@haizhu@@" alt="">
         <span class="mode"><svg viewBox="0 0 24 24"><circle cx="14" cy="4.5" r="2"/><path d="m6 12 2-4 5-.9 2 4 4 1m-6-5-2 7 4 2 1 6m-6-9-1 4-4 4"/></svg>步行探索</span>
-        <span class="caption"><strong>海珠校区</strong><span>北区实景 · 18 处取景点 · 南北天桥</span></span>
+        <span class="caption"><strong>海珠校区</strong><span>北区实景 · 18 处取景点 · 空中漫游</span></span>
       </button>
       <div class="depart">
-        <label><span>出发地点</span><select id="spot" aria-label="海珠出发地点"><option value="last" hidden>上次的位置</option><optgroup label="按视频进度选点"><option value="n0">00:00　正门</option><option value="n1">00:06　林荫校道</option><option value="n2">00:18　科技楼 · 孵化园</option><option value="n3">00:36　行政楼与铜像</option><option value="n4">00:46　师生办事大厅</option><option value="n5">00:54　图书馆</option><option value="n6">01:00　教学楼</option><option value="n7">01:05　英东楼前水池</option><option value="n8">01:10　英东楼</option><option value="n9">01:20　学生宿舍</option><option value="n10">02:00　煦苑门前</option><option value="n11">02:04　煦苑餐厅</option><option value="n12">02:18　乐干楼</option><option value="n13">02:31　艺设楼与雕塑</option><option value="n14">02:34　北区篮球场</option><option value="n15">02:39　廖何纪念馆</option><option value="n16">02:43　廖仲恺纪念碑</option><option value="n17">02:52　北门外</option></optgroup><optgroup label="校园自由漫游"><option value="lib0">图书馆 · 草坪</option><option value="lib1">图书馆 · 侧前</option><option value="lib2">图书馆 · 门廊</option><option value="lib3">图书馆 · 借阅厅</option><option value="10">北门校道</option><option value="8">艺设楼与雕塑</option><option value="1">林荫校道</option><option value="11">仲恺路天桥</option><option value="13">南区公寓</option><option value="2">行政楼前</option></optgroup></select></label>
+        <label><span>出发地点</span><select id="spot" aria-label="海珠出发地点"><option value="last" hidden>上次的位置</option><option value="n0">00:00　正门</option><optgroup label="空中漫游"><option value="sky0">上空 · 海珠北区</option><option value="sky1">上空 · 图书馆</option><option value="sky2">上空 · 跨路天桥</option></optgroup><optgroup label="按视频进度选点"><option value="n1">00:06　林荫校道</option><option value="n2">00:18　科技楼 · 孵化园</option><option value="n3">00:36　行政楼与铜像</option><option value="n4">00:46　师生办事大厅</option><option value="n5">00:54　图书馆</option><option value="n6">01:00　教学楼</option><option value="n7">01:05　英东楼前水池</option><option value="n8">01:10　英东楼</option><option value="n9">01:20　学生宿舍</option><option value="n10">02:00　煦苑门前</option><option value="n11">02:04　煦苑餐厅</option><option value="n12">02:18　乐干楼</option><option value="n13">02:31　艺设楼与雕塑</option><option value="n14">02:34　北区篮球场</option><option value="n15">02:39　廖何纪念馆</option><option value="n16">02:43　廖仲恺纪念碑</option><option value="n17">02:52　北门外</option></optgroup><optgroup label="校园自由漫游"><option value="lib0">图书馆 · 草坪</option><option value="lib1">图书馆 · 侧前</option><option value="lib2">图书馆 · 门廊</option><option value="lib3">图书馆 · 借阅厅</option><option value="10">北门校道</option><option value="8">艺设楼与雕塑</option><option value="1">林荫校道</option><option value="11">仲恺路天桥</option><option value="13">南区公寓</option><option value="2">行政楼前</option></optgroup></select></label>
         <button id="begin" class="go"><span id="startText">进入海珠</span><svg viewBox="0 0 24 24"><path d="M3 12h17m-7-7 7 7-7 7"/></svg></button>
       </div>
     </article>
@@ -57,11 +63,11 @@
       <button class="campus-scene" id="campusBY" aria-label="进入白云校区">
         <img src="@@baiyun@@" alt="">
         <span class="mode"><svg viewBox="0 0 24 24"><circle cx="5" cy="16" r="4"/><circle cx="19" cy="16" r="4"/><path d="m5 16 5-8 4 8H5m5-8h6l3 8m-3-8-1-4h-3M7 6h4"/></svg>沿河骑行</span>
-        <span class="caption"><strong>白云校区</strong><span>单车与电动车 · 六座桥 · 田园小路</span></span>
+        <span class="caption"><strong>白云校区</strong><span>实拍校对版 · 空中漫游 · 沿河骑行</span></span>
       </button>
       <div class="depart">
         <label><span>出发地点</span><select id="bySpot" aria-label="白云出发地点">
-          <option value="last" hidden>上次的位置</option><option value="0">主校门</option><option value="bike">主校门停车点</option><option value="1">铜像广场</option><option value="2">德新楼</option><option value="3">图书馆</option><option value="5">青葵园</option><option value="7">霍英东体育馆</option><option value="10">南运动场</option><option value="11">农场</option>
+          <option value="last" hidden>上次的位置</option><option value="0">主校门</option><option value="bike">主校门停车点</option><optgroup label="空中漫游"><option value="sky0">上空 · 河湾与宿舍</option><option value="sky1">上空 · 图书馆广场</option><option value="sky2">上空 · 南运动场</option></optgroup><optgroup label="跟着视频走"><option value="runroute">第六食堂 → 农生楼</option><option value="farmroute">沿河 → 试验田</option><option value="dineroute">红色小径 → 青葵园</option></optgroup><option value="1">铜像广场</option><option value="2">德新楼</option><option value="3">图书馆</option><option value="5">青葵园</option><option value="7">霍英东体育馆</option><option value="10">南运动场</option><option value="11">农场</option><optgroup label="实拍路线取景点"><option value="58">南运动场东侧</option><option value="61">农场沿河路</option><option value="46">农生楼 · 生命科学大楼 A 座</option><option value="49">青葵园前小径</option><option value="50">青葵园侧门</option><option value="51">图书馆石</option><option value="52">罗定桥西岸</option><option value="53">实验楼间校道</option><option value="54">校友桥南岸</option><option value="35">7–15 栋前台阶</option><option value="36">16–18 栋</option></optgroup><option value="4">教学楼①</option><option value="6">鸣蝉居</option><option value="8">甘萄园</option><option value="9">教学楼②</option><option value="17">北运动场</option><option value="18">东一门</option><option value="19">东二门</option><option value="24">校友桥</option><option value="25">罗定桥</option><option value="26">乐昌桥</option><option value="27">澳门桥</option><option value="28">中山桥</option><option value="29">南海桥</option>
         </select></label>
         <button id="byBegin" class="go"><span id="byText">进入白云</span><svg viewBox="0 0 24 24"><path d="M3 12h17m-7-7 7 7-7 7"/></svg></button>
       </div>

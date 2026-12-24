@@ -155,7 +155,7 @@ function visibleDraw(){
  let first=-1,n=0
  for(let [x,z,r,start,count] of chunks){
  let dx=x-eye[0],dz=z-eye[2],d=dx*sin(player.yaw)-dz*cos(player.yaw)
- let show=hypot(dx,dz)<r+270&&(d>-r-13&&abs(dx*cos(player.yaw)+dz*sin(player.yaw))<max(0,d)*fov[0]+r*2.1+25+abs(player.pitch)*100||abs(player.pitch)>1)
+ let show=flight?hypot(dx,dz)<r+min(2210,640+flight.y*3.3):hypot(dx,dz)<r+270&&(d>-r-13&&abs(dx*cos(player.yaw)+dz*sin(player.yaw))<max(0,d)*fov[0]+r*2.1+25+abs(player.pitch)*100||abs(player.pitch)>1)
  if(show){if(first<0)first=start;n+=count}
  else if(n){gl.drawArrays(gl.TRIANGLES,first,n);n=0;first=-1}
  }

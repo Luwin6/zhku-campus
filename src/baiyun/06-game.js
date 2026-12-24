@@ -2,13 +2,23 @@ function visit(i){
  let v=spots[i]
  if(state.ride)parkRide()
  Object.assign(player,{x:v.x,z:v.z,pitch:v.pitch,yaw:v.yaw})
- state.target=-1;speed=0;route=[];resetTurn();race=0
+ state.tour=null;state.target=-1;speed=0;route=[];resetTurn();race=0
 }
 
-const empty=()=>({player:{x:0,z:-22,yaw:PI,pitch:.21},stamps:[],meters:0,target:-1,ride:0,park:null,minute:505,book:'',food:'',lookMode:'mouse',turnGuard:true})
-const saveId='zy-baiyun-v1'
+const empty=()=>({player:{x:P(412,-100)[0],z:P(412,-100)[1],yaw:PI-.51,pitch:.161},stamps:[],meters:0,target:-1,ride:0,park:null,minute:505,book:'',food:'',lookMode:'mouse',turnGuard:true})
+const saveId='zy-baiyun-v3'
 let state=empty(),saveOK=true
 try{let o=JSON.parse(localStorage.getItem(saveId));if(o&&o.player&&Array.isArray(o.stamps))state={...state,...o}}catch{}
+// Only carry across progress. Previous coordinates, targets and parked bikes
+// belong to the old, straightened map. Leave the original save untouched.
+try{
+ if(!localStorage.getItem(saveId)){
+  const old=JSON.parse(localStorage.getItem('zy-baiyun-v2')||localStorage.getItem('zy-baiyun-v1'))
+  if(Array.isArray(old?.stamps))for(const k of ['meters','stamps','food','book','minute','lookMode','turnGuard']){
+   if(old[k]!=null)state[k]=old[k]
+  }
+ }
+}catch{}
 let player=state.player,ready=false,mode='home',clean=false,keys={},move=[0,0],cursor=null,touch=matchMedia('(pointer:coarse)').matches,shooting=false,speed=0,lean=0,route=[],last=0,note=0,nextSave=0,lastRoute=-1,nextHud=0,steps=0,near=null,race=0,racetime=0
 let soundOn=false,volumeCtx,wind,windGain,nextBird=0
 const distText=d=>d>999?(d/1000).toFixed(2)+' km':Math.round(d)+' m'
@@ -18,8 +28,8 @@ function save(){
  try{localStorage.setItem(saveId,JSON.stringify(state));saveOK=true}catch{saveOK=false}
 }
 function notice(t,d=3.2){note=viewTime+d;$('note').textContent=t;$('note').hidden=false}
-function look(x,y){player.yaw+=x;player.pitch=clamp(player.pitch+y,state.ride?-.75:-1.38,state.ride?.85:1.38)}
-function stop(){
+function look(x,y){player.yaw+=x;player.pitch=clamp(player.pitch+y,flight?-PI/2:state.ride?-.75:-1.38,flight?.65:state.ride?.85:1.38)}
+function stop(){releaseLift();
  resetTurn();keys={};speed=0;lean=0;move=[0,0];cursor=null;$('thumb').style.transform=''
 }
 function modal(html,kind='info',cls=''){
@@ -35,12 +45,13 @@ function resume(){
  $('overlay').hidden=true;mode='play';last=performance.now();nextHud=lastRoute=0;stop();save();lock()
 }
 function pause(){
+ if(flight){flightMap(true);return}
  if(mode!=='play')return
  modal('<div class="byHeader">白云校区　·　'+areaName()+'</div><h2>歇一会儿</h2><small class="tips">'+(saveOK?'已保存本校区进度':'浏览器未开放本地存储')+'　·　已骑行 '+distText(state.meters)+'</small>'+
  btn('back',icon('play')+'继续漫游','action')+btn('home',icon('map')+'返回首页，切换校区')+
  '<div class="byRow">'+btn('how','游玩指南')+btn('resetpos','回到主校门')+'</div><div class="byRow">'+btn('audio',soundOn?'关闭音效':'开启音效')+btn('maxed','切换全屏')+'</div>'+
  btn('ctrl','视角控制　'+({drag:'按住拖动',keys:'仅方向键',mouse:'跟随鼠标'})[state.lookMode])+btn('level','画质　'+(quality===1?'清晰':'流畅')+'　·　点击切换')+
- '<details class="references"><summary>地图与实景参考</summary><p>校园按新生导览和卫星图手工搭建，距离、坡度、外观与部分道路为近似值。车站和集章活动为游戏设置。</p>'+linksBy+'</details>','pause')
+ '<details class="references"><summary>地图与实景参考</summary><p>白云校区参考学校总平面与卫星影像搭建，结合学生跑步、骑行、去大棚浇水的第一视角和航拍局部校对。地形、部分楼号和小路为近似值。车站和集章为游戏设置。</p>'+linksBy+'</details>','pause')
  $('back').onclick=resume;$('home').onclick=()=>{save();location.reload()}
  $('how').onclick=helpBY;$('resetpos').onclick=()=>{visit(0);resume()}
  $('audio').onclick=()=>{toggleAudio();$('audio').textContent=soundOn?'关闭音效':'开启音效'}
@@ -49,7 +60,7 @@ function pause(){
  $('level').onclick=()=>{quality=quality===1?.69:1;resize();render();$('level').textContent='画质　'+(quality===1?'清晰':'流畅')+'　·　点击切换'}
 }
 function helpBY(){
- modal('<div class="byHeader">白云校区　·　游玩指南</div><h2>从主校门出发</h2><p>门内左侧是第一个骑行点。靠近车架按 E 选车，按 B 或 E 下车。停车后走近可再骑。</p><p>步行用 WASD，Shift 加速。骑行用 W 加速、A / D 转向、S 或空格刹车，Q 按铃。鼠标和方向键也能转向。</p><p>按 M 选地标或骑行点，跟随地面箭头前进。按 P 拍照，按 Esc 或右上角暂停可切换校区。触屏用左侧摇杆移动、右侧滑动转向。</p>'+btn('ok','继续漫游','action'))
+ modal('<div class="byHeader">白云校区　·　游玩指南</div><h2>从主校门出发</h2><p>门内左侧是第一个骑行点。靠近车架按 E 选车，按 B 或 E 下车。停车后走近可再骑。</p><p>步行用 WASD，Shift 加速。骑行用 W 加速、A / D 转向、S 或空格刹车，Q 按铃。鼠标和方向键也能转向。</p><p>首页选「跟着视频走」可按段导航，到点自动切换目标。按 M 可退出跟走。</p><p>按 M 选地标或骑行点，跟随地面箭头前进。按 R 起飞或返航，空格上升，C 下降，E 落地。按 P 拍照，按 Esc 或右上角暂停可切换校区。触屏用左侧摇杆移动、右侧滑动转向。</p>'+btn('ok','继续漫游','action'))
  $('ok').onclick=resume
 }
 function closest(){
@@ -93,9 +104,9 @@ function activity(i){
  let options=v.options.length?v.options:['继续漫游']
  modal('<div class="byHeader">'+(i<12?'白云集章册　/　'+(state.stamps.includes(i)?'已集章':(i+1)+' of 12'):'校园漫游')+'</div><h2>'+v.name+'</h2><p>'+v.desc+'</p>'+options.map((o,j)=>btn('op'+j,o,options.length===1?'action':'light')).join(''))
  options.forEach((o,j)=>$('op'+j).onclick=()=>{
- if(i>=24){photo();return}
+ if(i>=24&&i<30){photo();return}
  if(i===4&&j!==1||i===9&&j!==2){$('dialog').querySelector('p').textContent='再想一想。'+(i===4?'这种气体由碳和氧组成。':'枝条不用接到另一株植物上，也没有用到花粉。');return}
- if(i===10){race=1;racetime=0;state.target=-1;route=[];resume();notice('跑向南侧光圈，再折返起点');return}
+ if(i===10){race=1;racetime=0;state.tour=null;state.target=-1;route=[];resume();notice('跑向南侧光圈，再折返起点');return}
  if(i===3)state.book=o
  if([5,6,8].includes(i))state.food=o
  stamp(i);resume()
@@ -139,20 +150,21 @@ function step(dt){
  let moved=walkBy((sin(r)*drive+cos(r)*side)*d,(-cos(r)*drive+sin(r)*side)*d)
  steps+=moved;speed=moved/dt
  }
- eye=[player.x,(state.ride===1?1.69:state.ride===2?1.57:1.7)+(state.ride?0:.026*sin(steps*4.21)*min(1,speed)),player.z]
+ eye=[player.x,deckLift(player.x,player.z)+(state.ride===1?1.69:state.ride===2?1.57:1.7)+(state.ride?0:.026*sin(steps*4.21)*min(1,speed)),player.z]
  if(race){
  racetime+=dt
- if(race===1&&hereBy(368,1672)<6){race=2;notice('折返！回到起点')}
- if(race===2&&hereBy(303,1538)<6){race=0;stamp(10);notice('折返完成　·　'+racetime.toFixed(1)+' 秒　已集章')}
+ if(race===1&&hereBy(...raceEnd)<6){race=2;notice('折返！回到起点')}
+ if(race===2&&hereBy(...raceStart)<6){race=0;stamp(10);notice('折返完成　·　'+racetime.toFixed(1)+' 秒　已集章')}
  }
 }
 function extraScene(){
+ if(flight)return
  arrows()
- if(state.stamps.includes(11)&&hereBy(165,1758)<85)for(let i=0;i<13;i++){
- let x=156+i*1.35
- pole(x,.47,1779,.043,1.11,0x69a12f,4)
- ball(x,1.25,1779,.31,.122,.18,0x7ab535,5)
- ball(x,1.67,1779,.233,.22,.14,0xffc136,7)
+ if(state.stamps.includes(11)&&hereBy(...gardenStart)<85)for(let i=0;i<13;i++){
+ let x=gardenStart[0]-8+i*1.35
+ pole(x,.47,gardenStart[1]+13,.043,1.11,0x69a12f,4)
+ ball(x,1.25,gardenStart[1]+13,.31,.122,.18,0x7ab535,5)
+ ball(x,1.67,gardenStart[1]+13,.233,.22,.14,0xffc136,7)
  }
  if(clean)return
  for(let [i,p] of spots.entries()){
@@ -161,18 +173,20 @@ function extraScene(){
  ball(p.x,1.89+.16*sin(viewTime*2),p.z,.2,.34,.2,0xffc236,4,6)
  }
  if(race){
- let [x,z]=race===1?[368,1672]:[303,1538]
+ let [x,z]=race===1?raceEnd:raceStart
  ring(x,.132,z,4,.33,0xffca20,36)
  pole(x,.15,z,.153,6,0xffd040,6,.14,6)
  }
 }
 function syncHUD(){
  let v=state.ride,goal=spots[state.target]
+ const tour=state.tour,plan=tour&&tourPlans[tour.id]
+ const lead=plan?tour.next+'/'+(plan.stops.length-1)+' · ':'前往 '
  $('hour').textContent=String(floor(state.minute/60)).padStart(2,'0')+':'+String(floor(state.minute%60)).padStart(2,'0')
  $('area').textContent=areaName()
  $('count').textContent=state.stamps.length+' / 12'
- $('goal').textContent=race?'折返跑　'+racetime.toFixed(1)+' s':goal?(route.length?'前往 '+goal.name+'　'+distText(hereBy(goal.x,goal.z)):'请回到附近道路，导航将自动继续'):v?bikeNames[v]+'　'+Math.round(speed*3.6)+' km/h':'白云校区 · 自由漫游'
- $('quest').lastElementChild.textContent=race?'朝金色光柱移动':v?'已骑行 '+distText(state.meters)+'　·　'+(touch?'点下车停车':'按 B 停车'):'地图 · 地标 / 骑行点 / 集章'
+ $('goal').textContent=race?'折返跑　'+racetime.toFixed(1)+' s':goal?(route.length?lead+goal.name+'　'+distText(hereBy(goal.x,goal.z)):'请回到附近道路，导航将自动继续'):v?bikeNames[v]+'　'+Math.round(speed*3.6)+' km/h':'白云校区 · 自由漫游'
+ $('quest').lastElementChild.textContent=race?'朝金色光柱移动':plan&&!v?plan.title+' · 跟随黄箭头':v?'已骑行 '+distText(state.meters)+'　·　'+(touch?'点下车停车':'按 B 停车'):'地图 · 地标 / 骑行点 / 集章'
  near=closest()
  let hint=near?.title||''
  if(!near&&!v){
@@ -181,10 +195,10 @@ function syncHUD(){
  }
  $('hint').hidden=!hint||!!v&&!touch;$('hint').innerHTML=(near&&!touch?'<kbd>E</kbd> ':'')+hint
  $('use').textContent=v?'下车':'互动'
- let txt=v?'W 加速　 A / D 转向　 S 刹车　 Shift 加速骑行　 Q 按铃　 B 下车　 M 地图':'W A S D 移动　 Shift 跑步　 E 互动 / 解锁　 M 地图　 P 拍照　 Esc 暂停'
+ let txt=v?'R 起飞　 W 加速　 A / D 转向　 S 刹车　 Shift 加速骑行　 Q 按铃　 B 下车　 M 地图':'W A S D 移动　 R 起飞　 Shift 跑步　 E 互动 / 解锁　 M 地图　 P 拍照　 Esc 暂停'
  if($('keys').textContent!==txt)$('keys').textContent=txt
  $('note').hidden=viewTime>note
- let target=race?(race===1?[368,1672]:[303,1538]):route[1]
+ let target=race?(race===1?raceEnd:raceStart):route[1]
  $('direction').hidden=!target
  if(target){
  let [x,z]=target,angle=bearing(player.x,player.z,x,z)-player.yaw
@@ -193,6 +207,11 @@ function syncHUD(){
  drawBY($('small'),true)
 }
 function tick(dt){
+ if(flight){
+  viewTime+=dt
+  
+  stepFlight(dt);return
+ }
  viewTime+=dt;state.minute+=dt*.4;if(state.minute>1110)state.minute=470
  dusk=clamp((state.minute-977)/110,0,1)
  step(dt)
@@ -216,7 +235,8 @@ function startBY(){
  $('hud').insertAdjacentHTML('beforeend','<div id="direction" hidden></div>')
  $('quest').firstElementChild.childNodes[1].textContent='白云集章册'
  initGL();world();resize()
- if (arrival!=='last') {
+ if(Object.hasOwn(tourPlans,arrival))startTour(arrival)
+ else if (arrival!=='last') {
    const i=arrival==='bike'?spots.findIndex(p=>p.station):Number(arrival)
    if (spots[i]) visit(i)
  }
@@ -228,7 +248,9 @@ function startBY(){
  $('pause').onclick=pause;$('camera').onclick=photo
  if(localStorageSafe('zk-sound')==='yes')toggleAudio()
  mode='play';ready=true;last=performance.now()
- if(!state.ride&&player.z<1)notice('进门左侧有单车和电动车　·　靠近 P 牌'+(touch?'点互动':'按 E'),5)
+ wireFlight(true)
+ if(arrival.startsWith('sky'))beginFlight(Number(arrival.slice(3)),true)
+ else if(!state.ride&&player.z<1)notice('进门左侧有单车和电动车　·　靠近 P 牌'+(touch?'点互动':'按 E'),5)
  tick(.002);requestAnimationFrame(frame)
  }catch(e){console.error(e.stack);modal('<h2>场景未能启动</h2><p>'+e.message+'</p>'+btn('reload','返回首页','action'));$('reload').onclick=()=>location.reload()}
  $('veil').hidden=true
@@ -250,8 +272,10 @@ function controls(){
  if(k==='KeyM'&&mode==='map'&&!e.repeat){resume();return}
  if(mode!=='play')return
  if(k.startsWith('Arrow')||k==='Space')e.preventDefault()
+ if(k==='Space'&&e.target?.tagName==='BUTTON')e.target.blur()
  keys[k]=true
  if(e.repeat)return
+ if(skyInput(k))return
  if(k==='KeyM')mapOpen()
  if(k==='KeyE'||k==='KeyB'&&state.ride||k==='Space'&&!state.ride)use()
  if(k==='KeyP')photo()

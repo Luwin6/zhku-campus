@@ -73,7 +73,7 @@ function visibleDraw(){
  let first=-1,n=0
  for(let [x,z,r,start,count] of chunks){
  let dx=x-eye[0],dz=z-eye[2],d=dx*sin(player.yaw)-dz*cos(player.yaw)
- let show=hypot(dx,dz)<r+477&&(d>-r-13&&abs(dx*cos(player.yaw)+dz*sin(player.yaw))<max(0,d)*fov[0]+r*2.1+25+abs(player.pitch)*100||abs(player.pitch)>1)
+ let show=flight?hypot(dx,dz)<r+min(2210,640+flight.y*3.3):hypot(dx,dz)<r+477&&(d>-r-13&&abs(dx*cos(player.yaw)+dz*sin(player.yaw))<max(0,d)*fov[0]+r*2.1+25+abs(player.pitch)*100||abs(player.pitch)>1)
  if(show){if(first<0)first=start;n+=count}
  else if(n){gl.drawArrays(gl.TRIANGLES,first,n);n=0;first=-1}
  }
@@ -371,25 +371,50 @@ async function lock(){
  }catch{/* Drag-to-look and arrow keys stay available without pointer lock. */}
 }
 
-// 白云实景漫游. X east, Z south. A local, gently straightened coordinate system.
-// The 2025 new-student guide gives relative placement; imagery gives the bends.
-const campus=[[-154,-34],[52,-34],[110,110],[141,320],[195,510],[230,755],[247,995],[266,1150],[326,1340],[416,1508],[504,1708],[538,1986],[70,1998],[85,1866],[-78,1834],[-102,1607],[-79,1400],[-62,1144],[-59,1103],[-60,1004],[-50,936],[-218,911],[-335,850],[-521,802],[-539,580],[-480,557],[-452,548],[-295,551],[-143,573],[-88,594],[-115,453],[-169,210]]
-const water=[[-580,574],[-464,551],[-365,542],[-258,551],[-144,568],[-70,590],[-10,627],[34,696],[50,730],[72,785],[88,850],[103,934],[115,1020],[124,1122],[135,1205],[155,1280],[177,1356],[210,1443],[240,1510],[274,1607],[307,1729],[322,1860],[315,2010]]
-const crossings=[['校友桥',730],['罗定桥',850],['乐昌桥',1020],['澳门桥',1280],['中山桥',1510],['南海桥',1860]]
-const riverX=z=>{for(let i=7;i<water.length;i++){let [a,b]=water[i-1],[c,d]=water[i];if(z<=d)return a+(c-a)*(z-b)/(d-b)}return 315}
-const spine=water.slice(8).map(([x,z])=>[x-28,z])
-spine[spine.length-1][1]=1950
-const rightBank=water.slice(8,20).map(([x,z])=>[x+28,z])
-const east=[[105,469],[107,548],[184,638],[199,730],[206,850],[215,947],[221,1020],[231,1122],[249,1205],[269,1280],[291,1356],[326,1443],[354,1510],[397,1607],[434,1729],[464,1860],[478,1942]]
-const bridgeOpen=(x,z)=>crossings.some(([,y])=>abs(z-y)<5.05&&abs(x-riverX(y))<33)
+// Local plan grid, east right and south down. One grid interval ≈ 1.24 m.
+// Sources, limitations and control points are documented in docs/BAIYUN.md.
+// World, map, spawn positions, and routing share this one coordinate transform.
+const UNIT=1.236
+const P=(u,v)=>[(u-800)*UNIT,(v+75)*UNIT]
+const grid=chain=>chain.map(p=>P(...p))
+const atSite=(u,v,a,fn)=>at(...P(u,v),a,fn)
+const lane=(points,width,walk=false)=>path(grid(points),width,walk)
+const campus=grid([[357,-95],[451,-146],[537,-30],[600,25],[678,161],[789,301],[854,340],[891,478],[926,594],[967,761],[986,922],[1001,1020],[1052,1174],[1110,1310],[1177,1452],[1236,1580],[1311,1682],[1368,1778],[1430,1860],[1487,1945],[1360,1994],[1230,2037],[1105,2088],[1008,2110],[952,2049],[966,1946],[1009,1830],[1020,1737],[1068,1682],[1030,1581],[994,1534],[903,1503],[856,1432],[818,1320],[827,1200],[826,1104],[866,1052],[861,944],[828,912],[772,875],[696,821],[622,838],[549,823],[495,833],[436,781],[323,766],[248,819],[194,792],[207,696],[252,640],[377,586],[481,617],[551,625],[571,641],[633,612],[569,479],[528,421],[515,333],[496,203],[446,125],[445,85],[400,14]])
+// Bank edges and road junctions. The west end first runs east, turning
+// southeast and finally south. Bridge endpoints meet the actual road graph.
+const riverPlan=[[432,599,7],[518,655,7],[586,672,8],[632,680,8],[657,683,8],[713,689,8],[750,693,8],[785,701,8],[817,718,8],[839,741,8],[855,763,8],[870,792,8],[883,829,8],[895,885,8],[905,943,8],[915,1003,8],[921,1039,8],[929,1102,9],[935,1156,10],[950,1210,11],[960,1260,13],[963,1295,14],[968,1323,15],[987,1358,16],[1018,1405,16],[1041,1450,16],[1058,1493,16],[1080,1538,13],[1101,1598,12],[1124,1651,11],[1161,1693,10],[1220,1738,9],[1243,1782,9],[1266,1870,9],[1294,1964,9],[1312,2014,9],[1342,2085,9]]
+const water=grid(riverPlan),canal=grid([[449,71],[482,50],[509,33],[560,1]])
+const lake=grid([[1085,1775],[1120,1780],[1117,1822],[1092,1873],[1049,1908],[1005,1950],[986,2039],[952,2048],[977,1949],[1003,1887],[1058,1821]])
+const tracks=[[348,699,.48,1.04],[1148,1545,.434,.995]]
+const outsideRoad=grid([[346,-59],[471,-126],[572,-179]])
+const guangxin=grid([[476,-143],[532,-30],[665,130],[779,262],[862,330],[930,587],[977,794],[995,965],[1011,1040],[1080,1226],[1181,1447],[1280,1656],[1346,1774],[1443,1907],[1517,1965]])
+const bridgeData=[
+ ['校友桥',4,[659,659],[655,704],12],
+ ['罗定桥',9,[822,758],[856,724],5.6],
+ ['乐昌桥',16,[901,1042],[941,1036],12],
+ ['澳门桥',22,[941,1332],[995,1314],6],
+ ['中山桥',26,[1029,1504],[1087,1482],13],
+ ['南海桥',31,[1202,1751],[1238,1725],5.5]
+]
+const crossings=bridgeData.map(([name,index,p,q,w])=>{
+ const [x,z]=water[index],a=P(...p),b=P(...q),angle=atan2(a[1]-b[1],b[0]-a[0])
+ return {name,index,x,z,a,b,angle,w,half:riverPlan[index][2]*UNIT+3}
+})
+const isBridge=(x,z,o,extra=0)=>abs((x-o.x)*sin(o.angle)+(z-o.z)*cos(o.angle))<=o.w/2-.28+extra&&abs((x-o.x)*cos(o.angle)-(z-o.z)*sin(o.angle))<=o.half+1+extra
 const spots=[],stops=[],extras=[],blocks=[],geo=[],graph=[],pinSet=[],treesHere=[],walkers=[]
+const wet=[]
 function free(x,z){
  if(!inside(x,z,campus))return false
- if(bridgeOpen(x,z))return true
- if(z>693&&abs(x-riverX(z))<14.12)return false
- let group=bins.get(floor(x/8)*1024+floor(z/8))
+ for(let [x0,x1,z0,z1,p] of wet)if(x>=x0&&x<=x1&&z>=z0&&z<=z1&&inside(x,z,p)&&!crossings.some(c=>isBridge(x,z,c)))return false
+ const group=bins.get(floor(x/8)*1024+floor(z/8))
  if(group)for(let [u,v,X,Z,c,s] of group){
- let a=x-u,b=z-v;if(abs(a*c-b*s)<X&&abs(a*s+b*c)<Z)return false
+ const a=x-u,b=z-v;if(abs(a*c-b*s)<X&&abs(a*s+b*c)<Z)return false
  }
  return true
 }
+function pondBounds(p){
+ const xs=p.map(a=>a[0]),zs=p.map(a=>a[1])
+ wet.push([min(...xs),max(...xs),min(...zs),max(...zs),p])
+}
+const raceStart=P(1120,1485),raceEnd=P(1176,1605)
+const catPos=P(455,8), gardenStart=P(1183,1770)

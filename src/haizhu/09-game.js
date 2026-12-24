@@ -17,7 +17,7 @@ function choices(tag,title,txt,options,k='leaf'){
  options.forEach(([,fn],i)=>$('a'+i).onclick=fn)
 }
 function manual(){
- dialog(heading('book','仲园漫游','游玩指南')+'<p>按 N 沿视频路线到下一站，按 B 回到上一站。时间对应参考视频的近似位置。按 M 可切换步行导航或直接到达。在煦苑一楼走到档口，按 E 点餐。1–4 切换图书馆视角，G 切换图书馆题字颜色，V 隐藏界面。你可以跟着金色标记收集六枚印章，也可以按 M 打开校园导览，选择直接到达或步行导航。试玩进度独立保存。</p>'+
+ dialog(heading('book','仲园漫游','游玩指南')+'<p>按 R 起飞或返航，空格上升，C 下降，E 落地。按 N 沿视频路线到下一站，按 B 回到上一站。时间对应参考视频的近似位置。按 M 可切换步行导航或直接到达。在煦苑一楼走到档口，按 E 点餐。1–4 切换图书馆视角，G 切换图书馆题字颜色，V 隐藏界面。你可以跟着金色标记收集六枚印章，也可以按 M 打开校园导览，选择直接到达或步行导航。试玩进度独立保存。</p>'+
  (touch?'<p>左手拖动摇杆行走，推到底跑步。右手滑动屏幕环顾，靠近物品点「互动」。点小地图选择目的地。</p>':
  [['W A S D','行走'],['Shift','按住跑步'],['鼠标 / 方向键','环顾四周'],['E','互动、投篮、起身'],['M','打开校园地图'],['P','拍摄明信片'],['Esc','释放鼠标、暂停']].map(([a,b])=>'<div class="row"><kbd>'+a+'</kbd><span>'+b+'</span></div>').join('')+
  '<small class="tips">点击画面锁定鼠标。若浏览器未锁定鼠标，按住左键拖动也能环顾。暂停菜单可切换跟随鼠标、按住左键拖动或仅方向键。转向防跳会额外过滤突然的反向位移。所有模式均限制单帧转角，防止瞬间掉头。</small>')+'<small class="tips">北区沿途建筑按仲园小助手的北区实拍和图书馆照片建模。部分小路、比例、背面与室内为近似布局。</small><details style="font-size:12px;color:#496d66;margin-top:12px"><summary style="cursor:pointer">创作参考 · 联网查看</summary><p style="margin:6px 0;text-decoration:underline"><a target="_blank" rel="noopener noreferrer" href="https://www.sohu.com/a/933018240_121124021">校园导览</a>　<a target="_blank" rel="noopener noreferrer" href="https://jjc.zhku.edu.cn/info/1163/3408.htm">校方规划图</a>　<a target="_blank" rel="noopener noreferrer" href="https://www.bilibili.com/video/BV1WU4y1w7DA/">骑行实拍</a>　<a target="_blank" rel="noopener noreferrer" href="https://map.baidu.com/search/仲恺农业工程学院海珠校区">百度地图</a>　<a target="_blank" rel="noopener noreferrer" href="https://hqyzc.zhku.edu.cn/info/1231/2411.htm">校园食堂</a>　<a target="_blank" rel="noopener noreferrer" href="https://jng.zhku.edu.cn/info/1002/1661.htm">仲恺校史</a>　<a target="_blank" rel="noopener noreferrer" href="https://www.douyin.com/video/7663374163453602982">仲园小助手 · 北区实拍</a>　<a target="_blank" rel="noopener noreferrer" href="https://cgj.sz.gov.cn/xsmh/gysz/shhd/content/post_10774341.html">簕杜鹃</a></p></details><button class="action" id="ok">知道了</button>')
@@ -25,6 +25,7 @@ function manual(){
 }
 $('manual').onclick=manual
 function pause(){
+ if(flight){flightMap(true);return}
  if(ready&&mode==='play')$('hud').hidden=false
  if(mode!=='play')return
  dialog(heading('leaf',zone()+'　·　'+clockText(),'歇一会儿')+
@@ -74,7 +75,7 @@ function win(i,title,desc,dt){
 }
 function photo(final=false){
  let bridgeHere=abs(player.z)<12&&abs(player.x)<1.3
- let got=!final&&bridgeHere&&mark(1,15)
+ let got=!flight&&!final&&bridgeHere&&mark(1,15)
  render()
  let c=document.createElement('canvas'),g=c.getContext('2d'),w=c.width=1440,h=Math.round(w*clamp(screen3d.height/screen3d.width,.475,1.16))
  c.height=h+(final?330:156)
@@ -216,7 +217,7 @@ function updateUI(){
 }
 function look(dx,dy){
  if(shooting||mode!=='play')return
- player.yaw+=dx;player.pitch=clamp(player.pitch+dy,-1.34,1.36)
+ player.yaw+=dx;player.pitch=clamp(player.pitch+dy,flight?-PI/2:-1.34,flight?.65:1.36)
 }
 function movePlayer(dt){
  let p=player
@@ -241,6 +242,11 @@ function movePlayer(dt){
  eye=[p.x,ground(p.x,p.z)+(seat?seat.y:1.662)+.038*walk*sin(stepTime),p.z]
 }
 function tick(dt){
+ if(flight){
+  viewTime+=dt
+  playtime+=dt
+  stepFlight(dt);return
+ }
  playtime+=dt;viewTime+=dt;state.minute=min(1110,state.minute+dt*.19)
  dusk=clamp((state.minute-925)/169,0,1)
  if(playtime>lastSave+3){save();lastSave=playtime}
@@ -277,7 +283,7 @@ function run(){
  jumpFrame(+ $('spot').value.slice(1),false)
  }else if($('spot').value.startsWith('lib')){
  toLibrary(Number($('spot').value.slice(3)))
- }else if($('spot').value!=='last'){
+ }else if($('spot').value!=='last'&&!arrival.startsWith('sky')){
  libView=-1
  let [,x,z,yaw,pitch]=vistas[+$('spot').value]
  Object.assign(player,{x,z,yaw,pitch});state.target=-1;route=[]
@@ -292,9 +298,12 @@ function run(){
  }
  if(!free(player.x,player.z))Object.assign(player,startPos())
  $('cover').hidden=true;$('hud').hidden=false;$('shoot').lastElementChild.textContent=touch?'指针到绿区时点「互动」投篮':'指针到绿区时按 E 投篮';$('touch').hidden=!touch
- mode='play';last=performance.now();playtime=0;lastSave=0;nextBird=4;refresh();tick(.001);chime()
- if(touch)toast('左侧摇杆移动，右侧滑动环顾',5)
- else if(!document.pointerLockElement)toast(state.lookMode==='keys'?'使用方向键环顾':state.lookMode==='drag'?'按住左键拖动或使用方向键环顾':'点击画面控制视角，也可拖动鼠标或按方向键',4)
+ mode='play';last=performance.now();playtime=0;lastSave=0;nextBird=4;refresh()
+ wireFlight(false)
+ if(arrival.startsWith('sky'))beginFlight(Number(arrival.slice(3)),true)
+ tick(.001);chime()
+ if(!flight&&touch)toast('左侧摇杆移动，右侧滑动环顾',5)
+ else if(!flight&&!document.pointerLockElement)toast(state.lookMode==='keys'?'使用方向键环顾':state.lookMode==='drag'?'按住左键拖动或使用方向键环顾':'点击画面控制视角，也可拖动鼠标或按方向键',4)
  }catch(e){console.error(e.stack);if(document.pointerLockElement)document.exitPointerLock();dialog(heading('leaf','仲园漫游','场景未能启动')+'<p>'+e.message+'</p>')}
  $('veil').hidden=true
  }
@@ -324,8 +333,10 @@ document.addEventListener('keydown',e=>{
  if(k==='KeyM'&&mode==='map'&&!e.repeat){resume();return}
  if(mode!=='play')return
  if(k.startsWith('Arrow')||k==='Space')e.preventDefault()
+ if(k==='Space'&&e.target?.tagName==='BUTTON')e.target.blur()
  keys[k]=true
  if(e.repeat)return
+ if(skyInput(k))return
  if(/^Digit[1-4]$/.test(k)){toLibrary(Number(k.slice(-1))-1);$('note').hidden=true;notes=-1;return}
  if(k==='KeyN'||k==='KeyB'){if(!e.repeat)jumpFrame((state.frameIndex??0)+(k==='KeyN'?1:-1));return}
  if(k==='KeyG'){state.brass=!state.brass;save();return}

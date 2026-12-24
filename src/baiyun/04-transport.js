@@ -33,13 +33,15 @@ function parked(x,z,yaw,type){
  rod([-.23,.37,.05],[-.32,.07,.23],.018,metal,4)
  })
 }
+const stands=[
+ ['主校门',440,-66,0.50],['铜像广场',486,-6,.51],['德新楼',614,365,.51],['图书馆',720,325,.53],['教学楼①',670,445,.5],
+ ['学院楼',732,551,.49],['茶花园',684,657,.06],['青葵园',812,671,.06],['鸣蝉居',608,733,.14],['体育馆',407,728,.49],
+ ['罗定桥',832,763,.6],['东一门',967,1016,.19],['甘萄园',960,1050,.26],['澳门桥',933,1341,.32],['教学楼②',990,1437,.35],
+ ['东二门',1141,1449,.4],['南运动场',1180,1526,.43],['农场',1142,1797,.05],['南海桥',1244,1733,.46]
+]
 function makeStations(){
- for(let [name,x,z,a] of [
- ['主校门',4.4,8,PI],['铜像广场',35.4,162,PI],['德新楼',-87,257,0],['图书馆',-21,270,0],['教学楼①',-61,349,0],
- ['学院楼',-35,464,0],['茶花园',26,610,PI],['青葵园',101,723,0],['鸣蝉居',-92,724,PI],['体育馆',-346,701,0],
- ['罗定桥',41,858,0],['东一门',219,1034,PI],['甘萄园',174,1027,PI],['澳门桥',138,1293,0],['教学楼②',192,1489,0],
- ['东二门',364,1518,0],['田径场',401,1600,PI],['农场',192,1737,PI],['南海桥',371,1853,0]
- ]){
+ for(let [name,u,v,a] of stands){
+ const [x,z]=P(u,v)
  if(!free(x,z)){console.warn('station occupied',name);continue}
  stops.push({name,x,z,a})
  at(x,z,a,()=>{
@@ -60,7 +62,7 @@ function makeStations(){
  if(L<42||small)return
  for(let j=0;j<(L>76?2:1);j++){
  let off=(j===0?1:-1)*w*.28,u=off*(Z-z)/L,v=off*(x-X)/L
- walkers.push([x+u,z+v,X+u,Z+v,L,range(0,2),floor(range(0,6))])
+ if(clearLine(x+u,z+v,X+u,Z+v))walkers.push([x+u,z+v,X+u,Z+v,L,range(0,2),floor(range(0,6))])
  }
  })
 }
@@ -70,10 +72,10 @@ function animateWorld(t){
  let q=(b+t*1.25/len)%2,a=q>1?2-q:q,u=x+(X-x)*a,v=z+(Z-z)*a
  if(hypot(player.x-u,player.z-v)<70)student(u,.077,v,atan2(X-x,Z-z)+(q>1?PI:0),sin(5.7*t+12*b),k)
  }
- if(hypot(player.x-21,player.z-133)<94)cat(22,133,t)
+ if(hereBy(...catPos)<94)cat(...catPos,t)
  let v=state.park
  if(v&&hypot(player.x-v.x,player.z-v.z)<94)parked(v.x,v.z,PI/2-v.yaw,v.type)
- if(state.ride&&!clean)cockpit(t)
+ if(state.ride&&!clean&&!flight)cockpit(t)
 }
 function cockpit(t){
  // Build a small view-space 3D foreground so the brake levers and hands follow steering.

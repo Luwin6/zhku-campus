@@ -8,9 +8,9 @@ let gl,program,shadowProg,skyProg,staticMesh,dynMesh,atlas,ac,texture,shadow,sha
 const shadowMath=`
 const vec3 sun=normalize(vec3(.62,1.,.46));
 vec3 shadowCoords(vec3 p){
-p.z-=977.;p.x-=16.;
+p.z-=1320.;
 vec3 u=normalize(cross(vec3(0,0,1),sun));
-return vec3(dot(u,p)/598.,dot(cross(sun,u),p)/1160.,-dot(p,sun)/1260.);
+return vec3(dot(u,p)/760.,dot(cross(sun,u),p)/1460.,-dot(p,sun)/1760.);
 }`
 const vertex=`#version 300 es
 layout(location=0) in vec3 pos;
@@ -24,7 +24,7 @@ out vec3 world,tint,tex,nor,lightPos;
 void main(){
 vec3 p=pos-eye;
 float z=dot(p,fw);
-gl_Position=vec4(dot(p,rt)/fov.x,dot(p,up)/fov.y,z*1.000258-.17304,z);
+gl_Position=vec4(dot(p,rt)/fov.x,dot(p,up)/fov.y,(eye.y>9.?z*1.00077-1.92:z*1.000258-.17304),z);
 world=pos;tint=color;tex=uv;nor=normal;
 lightPos=shadowCoords(pos+normal*.083)*.5+.5;
 }`
@@ -86,7 +86,9 @@ if(typ==5)light=mix(light,vec3(1.),.54);
 light*=mix(vec3(1.),vec3(1.04,.78,.76)+vec3(.09,.045,-.01)*nd,dusk);
 }
 c*=light;
-float haze=1.-exp(-.0000058*dist*dist-.00063*dist);
+float airScale=1.+max(0.,eye.y-9.)*.009;
+ float fogDist=dist/airScale;
+ float haze=1.-exp(-.0000058*fogDist*fogDist-.00063*fogDist);
 c=mix(c,mix(vec3(.8,.926,1.),vec3(1.,.787,.685),dusk),min(.945,haze));
 col=vec4(c,alpha);}`
 const skyFrag=`#version 300 es
@@ -194,6 +196,7 @@ function ring(x,y,z,r,th,c,s=32,tilt=false){
  quad(pt(i,r),pt(i+1,r),pt(i+1,r-th),pt(i,r-th),c,0,tilt?[0,0,1]:[0,1,0])}
 }
 function mesh(dyn=false){
+ if(!dyn)bakeRoofs()
  let vao=gl.createVertexArray(),buf=gl.createBuffer()
  gl.bindVertexArray(vao);gl.bindBuffer(gl.ARRAY_BUFFER,buf)
  for(let i=0;i<4;i++){gl.enableVertexAttribArray(i);gl.vertexAttribPointer(i,3,gl.FLOAT,false,48,i*12)}

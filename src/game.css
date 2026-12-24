@@ -197,3 +197,63 @@ kbd{font:bold 13px/1.3 Arial,sans-serif;color:#193e43;padding:3px 7px;background
  #direction{top:19%;right:3%;left:auto;transform:none}
  #hud.byhud #note{top:6%;max-width:41%;white-space:normal}
 }
+
+@media(max-width:670px) and (min-height:551px){
+ #hud.byhud #direction{top:126px;right:12px;font-size:13px;gap:6px;padding:4px 9px}
+ #hud.byhud #quest{max-width:calc(100vw - 130px)}
+ #hud.byhud #note{top:max(210px,26%);text-align:center}
+}
+
+/* Shared aerial controls */
+#launchSky{width:auto;min-width:80px;padding:0 14px;font-size:15px;background:#114e49eb}
+#launchSky::before{content:'↑';color:#ffdb71;font:700 22px Arial}
+#launchSky[aria-pressed=true]{background:#ffdc77;color:#183f38}
+#launchSky[aria-pressed=true]::before{content:'↩';color:inherit}
+#hud:not(.inSky) #skyInfo,#hud:not(.inSky) #liftPad,#hud:not(.inSky) #flightKeys,
+#hud.inSky :is(#hint,#quest,#direction,#guide,#use,#keys,#shoot){display:none!important}
+#skyInfo,#flightKeys,#liftPad button{background:#0a3e3deb;color:white;border:1px solid #ffffff42;box-shadow:0 3px 15px #09232238;backdrop-filter:blur(7px)}
+#skyInfo{position:absolute;left:24px;top:195px;width:164px;padding:12px 10px 10px;border-radius:18px}
+#skyInfo header,#skyInfo div{display:flex;align-items:center;justify-content:space-between;gap:4px}
+#skyInfo header{font-size:12px;padding:0 3px 9px;font-weight:bold}
+#bearingSky{color:#fff0c4;font:600 12px system-ui}
+#heightSky{font:bold 23px system-ui;font-variant-numeric:tabular-nums;padding-left:3px}
+#skyInfo button{border-radius:20px;font-size:13px;font-weight:bold;background:#ffffff1f;padding:8px;color:#fff}
+#skyInfo #skyTilt{min-width:48px;padding:8px 11px}
+#touchDown{width:100%;margin-top:10px}
+#skyInfo #touchDown.clear{background:#ffe09b;color:#173c34}
+#flightKeys{position:absolute;bottom:4%;left:50%;transform:translateX(-50%);border-radius:50px;padding:10px 18px;text-align:center;font-size:13px;white-space:nowrap}
+#liftPad{position:absolute;bottom:9%;right:5%;display:grid;gap:10px}
+#liftPad button{width:70px;height:56px;border-radius:22px;font-size:16px;font-weight:700;touch-action:none}
+#liftPad button:active{background:#ffda71;color:#134e46}
+#dialog.airPanel{width:min(95vw,620px);max-height:94dvh}
+.airMapBody{display:flex;gap:14px;margin:10px auto;align-items:center}
+#airMap{width:48%;height:min(48vh,410px);border-radius:14px;object-fit:contain;background:#ebe9dc}
+.airMapBody>div{flex:1}
+.airMapBody button{min-height:38px;padding:7px;font-size:14px}
+@media(max-width:850px),(max-height:540px){
+ #launchSky{min-width:62px;padding:0 9px;gap:3px;font-size:13px}
+ #launchSky::before{font-size:17px}
+ #skyInfo{left:13px;top:126px;width:144px;border-radius:15px;padding:9px}
+ #heightSky{font-size:19px}
+ #skyInfo button,#skyInfo #skyTilt{padding:6px;font-size:12px}
+ #touchDown{margin-top:6px}
+ #skyInfo header{padding-bottom:6px}
+ #flightKeys{display:none}
+ #hud.inSky #note{top:32%;font-size:12px;max-width:85vw;white-space:normal}
+}
+@media(max-height:520px){
+ #hud.inSky #note{top:17%;max-width:43vw}
+ #skyInfo{top:61px;left:129px}
+ #liftPad{bottom:6%}
+ #liftPad button{height:48px}
+}
+@media(pointer:coarse){#flightKeys{display:none}}
+
+#airMap{cursor:crosshair}
+@media(pointer:fine) and (min-width:851px){
+ #launchSky::after{content:"R";border-radius:5px;display:inline-grid;place-items:center;border:1px solid currentColor;opacity:.72;font:600 12px Arial;width:17px;height:17px}
+}
+@media(max-width:430px){
+ #hud.inSky #note{top:clamp(248px,34%,390px);text-align:center}
+ #hud.inSky #area{max-width:43vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+}

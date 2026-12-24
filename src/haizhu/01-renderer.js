@@ -24,7 +24,7 @@ out vec3 world,tint,tex,nor,lightPos;
 void main(){
 vec3 p=pos-eye;
 float z=dot(p,fw);
-gl_Position=vec4(dot(p,rt)/fov.x,dot(p,up)/fov.y,z*1.00034-.17304,z);
+gl_Position=vec4(dot(p,rt)/fov.x,dot(p,up)/fov.y,(eye.y>9.?z*1.00077-1.92:z*1.00034-.17304),z);
 world=pos;tint=color;tex=uv;nor=normal;
 lightPos=shadowCoords(pos+normal*.083)*.5+.5;
 }`
@@ -208,7 +208,11 @@ if(typ==26)c*=.9+.13*fine.g;
   }
   c*=mix(vec3(1.),vec3(1.065,.791,.677)+vec3(.095,.08,.02)*nd,dusk);
  }
- float haze=1.-exp(-.000008*dist*dist-.00143*dist);
+ float airScale=1.+max(0.,eye.y-9.)*.009;
+ float fogDist=dist/airScale;
+ float edge=max(abs(world.x)/256.,abs(world.z+105.)/304.);
+ fogDist+=smoothstep(15.,110.,eye.y)*smoothstep(.87,1.9,edge)*650.;
+ float haze=1.-exp(-.000008*fogDist*fogDist-.00143*fogDist);
  c=earth(c,typ==1?1.:.954);
  c=mix(c,mix(vec3(.79,.848,.87),vec3(1.,.787,.685),dusk),min(.954,haze));
  c+=vec3(.015,.009,-.002);
@@ -395,6 +399,7 @@ function ring(x,y,z,r,th,c,s=32,tilt=false){
  quad(pt(i,r),pt(i+1,r),pt(i+1,r-th),pt(i,r-th),c,0,tilt?[0,0,1]:[0,1,0])}
 }
 function mesh(dyn=false){
+ if(!dyn)bakeRoofs()
  let vao=gl.createVertexArray(),buf=gl.createBuffer()
  gl.bindVertexArray(vao);gl.bindBuffer(gl.ARRAY_BUFFER,buf)
  for(let i=0;i<4;i++){gl.enableVertexAttribArray(i);gl.vertexAttribPointer(i,3,gl.FLOAT,false,48,i*12)}
@@ -427,7 +432,7 @@ function project(x,y,z){
 function render(){
  let yaw=player.yaw,pitch=player.pitch
  fw=[sin(yaw)*cos(pitch),sin(pitch),-cos(yaw)*cos(pitch)];rt=[cos(yaw),0,sin(yaw)];up=cross(rt,fw)
- let a=screen3d.width/screen3d.height,b=clamp(.92/sqrt(a),.60,.96);if(libView>=0){
+ let a=screen3d.width/screen3d.height,b=clamp(.92/sqrt(a),.60,.96);if(!flight&&libView>=0){
  let ref=libViews[libView],dist=hypot(...libLocal(player.x,player.z).map((n,i)=>n-ref[i+1]))
  let f0=max(ref[5],ref[5]*(libView===1?1.333:1.6)/a)
  b=b+(min(f0,1.14)-b)*(1.-clamp(dist/4,0,1))

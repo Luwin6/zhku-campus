@@ -308,7 +308,7 @@ function drawMap(canvas,mini,printMode=false){
  g.fillStyle=col;g.fillText(t,x,y)
  }
  if(!mini){
- if(guideTab===0||printMode){
+ if(flight||guideTab===0||printMode){
  for(let [x,z,name,size] of labels)label(...mapXY(x,z),name,size||21)
  let [ax,ay]=mapXY(-138,-264)
  label(ax+53,ay+1,'何香凝像',18,'#85482c')
@@ -319,7 +319,7 @@ function drawMap(canvas,mini,printMode=false){
  g.fillStyle='#215c51';g.fillRect(57,1110,50*scalePlan,5);g.fillRect(57,1103,4,12);g.fillRect(57+50*scalePlan,1103,4,12)
  label(104,1081,'约 50 m',22)
  }
- if(!printMode&&route.length>1){
+ if(!flight&&!printMode&&route.length>1){
  g.beginPath();for(let p of route)g.lineTo(...mapXY(...p))
  g.strokeStyle='#fffdf1';g.lineWidth=mini?5.8:8;g.stroke();g.lineWidth=mini?3.8:5.2;g.strokeStyle='#e88820';g.setLineDash([8,6]);g.stroke();g.setLineDash([])
  }
